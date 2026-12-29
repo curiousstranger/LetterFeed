@@ -48,6 +48,10 @@ class Settings(BaseSettings):
     )
     # Serve entries' flattened feed_body in feeds (see app/services/feed_html.py).
     flatten_feed_tables: bool = True
+    # Open Readwise summary links in the Reader app (see
+    # app/services/readwise_links.py). Off by default: the links do nothing on a
+    # device without Reader.
+    readwise_app_links: bool = False
 
 
 settings = Settings()

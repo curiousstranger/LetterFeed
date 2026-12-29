@@ -2,10 +2,12 @@ from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import Response
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.core.database import get_db
 from app.core.logging import get_logger
 from app.crud.entries import get_entry
 from app.services.entry_page import strip_penalized_heading_classes
+from app.services.readwise_links import link_to_reader_app
 
 logger = get_logger(__name__)
 router = APIRouter()
@@ -48,8 +50,11 @@ def get_entry_page(entry_id: str, db: Session = Depends(get_db)):
     if not entry:
         logger.warning(f"Entry with id={entry_id} not found")
         raise HTTPException(status_code=404, detail="Entry not found")
+    body = entry.body
+    if settings.readwise_app_links:
+        body = link_to_reader_app(body)
     return Response(
-        content=strip_penalized_heading_classes(entry.body),
+        content=strip_penalized_heading_classes(body),
         media_type="text/html; charset=utf-8",
         headers=SAFETY_HEADERS,
     )
