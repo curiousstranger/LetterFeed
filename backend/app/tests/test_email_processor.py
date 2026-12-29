@@ -354,3 +354,29 @@ def test_process_emails_matches_sender_case_insensitively(
 
     assert len(get_newsletters(db_session)) == 1
     assert len(get_entries_by_newsletter(db_session, newsletter.id)) == 1
+
+
+@patch("app.services.email_processor.imaplib.IMAP4_SSL")
+def test_process_emails_accepts_missing_subject_header(mock_imap, db_session: Session):
+    """An email without a Subject header is stored with an empty subject."""
+    create_or_update_settings(
+        db_session,
+        SettingsCreate(
+            imap_server="imap.test.com",
+            imap_username="test",
+            imap_password="password",
+            search_folder="INBOX",
+        ),
+    )
+    newsletter = create_newsletter(
+        db_session,
+        NewsletterCreate(name="Weekly", sender_emails=["news@example.com"]),
+    )
+    mock_mail = _mock_imap_with_message(mock_imap, "news@example.com")
+    msg_bytes = b"From: news@example.com\nMessage-ID: <none@test.com>\n\n<p>Hi</p>"
+    mock_mail.fetch.return_value = ("OK", [(None, msg_bytes)])
+
+    process_emails(db_session)
+
+    entries = get_entries_by_newsletter(db_session, newsletter.id)
+    assert [entry.subject for entry in entries] == [""]

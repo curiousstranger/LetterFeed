@@ -204,7 +204,7 @@ def _process_single_email(
     if not newsletter:
         return
 
-    subject = str(make_header(decode_header(msg["Subject"])))
+    subject = str(make_header(decode_header(msg.get("Subject", ""))))
     body = _get_email_body(msg)
     date_str = msg["Date"]
     received_at = email.utils.parsedate_to_datetime(date_str) if date_str else None
