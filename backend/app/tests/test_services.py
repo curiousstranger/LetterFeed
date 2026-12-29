@@ -1,6 +1,7 @@
 import uuid
 import xml.etree.ElementTree as ET
 
+import pytest
 from sqlalchemy.orm import Session
 
 from app.crud.entries import create_entry
@@ -114,3 +115,26 @@ def test_generate_feed_nonexistent_newsletter(db_session: Session):
     """Test feed generation for a non-existent newsletter."""
     feed_xml = generate_feed(db_session, "nonexistent-id")
     assert feed_xml is None
+
+
+@pytest.mark.parametrize("subject", ["", "  \t"])
+def test_feeds_use_fallback_title_for_blank_subject(db_session: Session, subject: str):
+    """An entry with a blank subject gets a fallback title in both feeds."""
+    newsletter = create_newsletter(
+        db_session,
+        NewsletterCreate(name="Weekly", sender_emails=["weekly@example.com"]),
+    )
+    create_entry(
+        db_session,
+        EntryCreate(
+            subject=subject, body="<p>Body</p>", message_id=f"<{uuid.uuid4()}>"
+        ),
+        newsletter.id,
+    )
+    title_path = "{*}entry/{*}title"
+
+    feed = ET.fromstring(generate_feed(db_session, newsletter.id))
+    assert feed.find(title_path).text == "(no subject)"
+
+    master_feed = ET.fromstring(generate_master_feed(db_session))
+    assert master_feed.find(title_path).text == "[Weekly] (no subject)"
