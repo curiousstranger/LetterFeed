@@ -35,11 +35,11 @@ def _add_entries_to_feed(
     for entry in entries:
         fe = fg.add_entry()
         fe.id(f"urn:letterfeed:entry:{entry.id}")
-        fe.title(
-            f"[{entry.newsletter.name}] {entry.subject}"
-            if is_master_feed
-            else entry.subject
-        )
+        # feedgen refuses to serialize an entry with an empty title, which would
+        # break the whole feed.
+        has_subject = entry.subject and entry.subject.strip()
+        title = entry.subject if has_subject else "(no subject)"
+        fe.title(f"[{entry.newsletter.name}] {title}" if is_master_feed else title)
         fe.content(entry.body, type="html")
 
         if entry.received_at.tzinfo is None:
