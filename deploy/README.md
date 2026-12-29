@@ -19,6 +19,27 @@ see `deploy/.env.example`).
 - Don't point feed-host's `image:` at upstream's `:latest` while the fork
   carries fixes that upstream hasn't shipped.
 
+## The docker context
+
+If you deploy from more than one network (at home and over a VPN, say), the
+context's endpoint must be an address that is reachable from all of them and
+that the daemon's TLS certificate covers. An mDNS `.local` name usually fails
+the first test, and a DNS name added later often fails the second. Fix the
+endpoint, not the verification: never turn TLS verification off.
+
+`docker context update` with only `host=` silently drops the client
+certificates, so pass them again:
+
+```bash
+(
+  set -a; . deploy/.env; set +a
+  new_host=tcp://<address>:2376
+  t=$(docker context inspect "$DOCKER_CONTEXT" --format '{{.Storage.TLSPath}}')/docker
+  docker context update "$DOCKER_CONTEXT" \
+    --docker "host=$new_host,ca=$t/ca.pem,cert=$t/cert.pem,key=$t/key.pem"
+)
+```
+
 ## One-time setup: buildx
 
 Docker CLI 23+ sends `docker build` through the buildx plugin, which
