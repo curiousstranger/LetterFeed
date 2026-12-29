@@ -8,6 +8,7 @@ from app.core.config import settings
 from app.crud.entries import get_all_entries, get_entries_by_newsletter
 from app.crud.newsletters import get_newsletter_by_identifier
 from app.models.entries import Entry
+from app.services.readwise_links import link_to_reader_app
 
 
 def _create_feed_generator(
@@ -39,8 +40,12 @@ def _entry_url(entry_id: str) -> str:
 def _entry_content(entry: Entry) -> str:
     """Return the HTML to publish as an entry's feed content."""
     if settings.flatten_feed_tables and entry.feed_body is not None:
-        return entry.feed_body
-    return entry.body
+        content = entry.feed_body
+    else:
+        content = entry.body
+    if settings.readwise_app_links:
+        content = link_to_reader_app(content)
+    return content
 
 
 def _add_entries_to_feed(
